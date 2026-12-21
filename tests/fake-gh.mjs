@@ -20,6 +20,10 @@ if (area === "issue" && action === "create") {
 } else if (area === "issue" && ["view", "edit"].includes(action)) {
 	const issue = db.issues[rest[0]] ?? fail("no encontrado");
 	if (action === "view") console.log(JSON.stringify({ body: issue.body, state: issue.state, url: url(rest[0], issue.kind) }));
-	else issue.body = fs.readFileSync(flag("--body-file"), "utf8");
+	else if (rest.includes("--body-file")) issue.body = fs.readFileSync(flag("--body-file"), "utf8");
+	else if (rest.includes("--add-label")) issue.labels = [flag("--add-label")];
+	else issue.labels = [];
+} else if (area === "issue" && action === "comment") {
+	(db.issues[rest[0]].comments ??= []).push(flag("--body"));
 } else fail(`fake-gh: ${process.argv.slice(2).join(" ")}`);
 fs.writeFileSync(file, JSON.stringify(db));

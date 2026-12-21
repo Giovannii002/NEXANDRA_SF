@@ -75,10 +75,8 @@ test("acepta finales de línea CRLF", (t) => {
 	repoAt(t, "approved", { spec: MINOR.replaceAll("\n", "\r\n") });
 });
 
-test("start exige la rama de la spec y el plan intacto", (t) => {
+test("start exige el plan intacto", (t) => {
 	const repo = repoAt(t, "approved");
-	refused(repo.state("start", "43"), /se necesita "FEATURE\/43-exportar-reporte"/);
-	repo.git("switch", "-q", "-c", "FEATURE/43-exportar-reporte");
 	const approved = repo.read(SPEC);
 	for (const [from, to] of [["Sale en CSV", "Sale en PDF"], ["sensitive: false", "sensitive: true"], ["Es lo que usa", "Lo prefiere"]]) {
 		repo.edit(SPEC, from, to);

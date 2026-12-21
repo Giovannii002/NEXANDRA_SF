@@ -86,10 +86,7 @@ export const SPEC = "specs/43-exportar-reporte.md";
 
 const steps = [
 	["approved", (repo) => repo.state("approve", "exportar-reporte", "--issue", "43")],
-	["executing", (repo) => {
-		repo.git("switch", "-q", "-c", "FEATURE/43-exportar-reporte");
-		return repo.state("start", "43");
-	}],
+	["executing", (repo) => repo.state("start", "43")],
 	["reviewing", (repo) => {
 		repo.write("reporte.test.js", 'test("43/R-01 · csv");\ntest("43/R-02 · vacío");\n');
 		repo.write(SPEC, repo.read(SPEC).replaceAll("- [ ]", "- [x]"));

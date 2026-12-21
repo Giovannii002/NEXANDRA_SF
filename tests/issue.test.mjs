@@ -81,6 +81,26 @@ test("si GitHub falla, la spec no cambia y no se puede aprobar", (t) => {
 	refused(repo.state("approve", "exportar-reporte"), /Falta el número de issue/);
 });
 
+test("pause y resume marcan la spec y el issue", (t) => {
+	const repo = setup(t);
+	accepted(repo.run("issue", "publish", "exportar-reporte"));
+	accepted(repo.state("approve", "exportar-reporte"));
+	accepted(repo.run("issue", "pause", "43", "elegir", "el separador"));
+	assert.match(repo.read(SPEC), /^blocked: elegir el separador$/m);
+	assert.deepEqual(repo.issues()[43].labels, ["needs-human"]);
+	assert.deepEqual(repo.issues()[43].comments, ["Hace falta una decisión para continuar: elegir el separador"]);
+	accepted(repo.run("issue", "resume", "43"));
+	assert.match(repo.read(SPEC), /^blocked:$/m);
+	assert.deepEqual(repo.issues()[43].labels, []);
+
+	repo.env.FAKE_GH_FAIL = "1";
+	const offline = repo.run("issue", "pause", "43", "otra cosa");
+	accepted(offline);
+	assert.match(offline.out, /Aviso: no se pudo actualizar el issue 43 \(sin conexión\)/);
+	assert.match(repo.read(SPEC), /^blocked: otra cosa$/m);
+	assert.equal(repo.run("issue", "pause", "43").code, 2);
+});
+
 test("la plantilla se puede leer, pero no aprobar sin llenarla", (t) => {
 	const template = fs.readFileSync(new URL("../plugins/nexandra/templates/spec.md", import.meta.url), "utf8");
 	const repo = setup(t, template);

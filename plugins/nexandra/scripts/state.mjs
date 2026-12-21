@@ -13,7 +13,7 @@ const USAGE = `Uso: state.mjs <comando> (<spec> es el número de issue o el nomb
   status [<spec>] [--json]            Estado, siguiente paso y bloqueos
   check <spec>                        Dice si un borrador está listo para aprobarse
   approve <spec> [--issue <n>]        draft → approved
-  start <spec>                        approved → executing
+  start <spec>                        approved → executing; crea la rama si no existe
   review <spec>                       executing → reviewing
   result <spec> <validar|seguridad> <aprobado|falla>
   correct <spec>                      reviewing → executing (suma una ronda)
@@ -50,6 +50,36 @@ const CODE = ["--", ".", ":(exclude)specs"];
 const requireCommitted = ({ git }, ...paths) => {
 	const files = dirtyFiles(git, ...paths);
 	refuseIf(files.length ? [`Hay cambios sin commit:\n  ${files.join("\n  ")}`] : []);
+};
+
+// Crea la rama de la spec desde integración, llevándose la spec aún sin commit.
+const createBranch = ({ config, git }, spec) => {
+	const branch = `FEATURE/${spec.name}`;
+	const { integration } = config.branches;
+	if (git.run("branch", "--show-current") === branch) return "";
+	if (git.attempt("show-ref", "--verify", "--quiet", `refs/heads/${branch}`) !== null) throw new Refusal(`La rama "${branch}" ya existe. Cambiar a ella.`);
+	const others = dirtyFiles(git).filter((line) => line.slice(3) !== `specs/${spec.name}.md`);
+	if (others.length) throw new Refusal(`Hay cambios ajenos a la spec sin commit:\n  ${others.join("\n  ")}`);
+
+	const local = git.attempt("rev-parse", "--verify", "--quiet", `refs/heads/${integration}`);
+	let base = local && integration;
+	let note = "";
+	if (git.attempt("remote", "get-url", "origin") !== null) {
+		if (git.attempt("fetch", "--quiet", "origin", integration) === null) note = ` Aviso: no se pudo actualizar "${integration}" desde origin.`;
+		const remote = `origin/${integration}`;
+		if (git.attempt("rev-parse", "--verify", "--quiet", `refs/remotes/${remote}`) !== null) {
+			if (local && git.attempt("merge-base", "--is-ancestor", local, remote) === null) {
+				throw new Refusal(`"${integration}" tiene commits que no están en origin: entrarían en esta rama o se perderían de vista. Subirlos antes con su propio PR.`);
+			}
+			base = remote;
+		}
+	}
+	if (!base) throw new Refusal(`No existe la rama de integración "${integration}".`);
+	if (git.attempt("cat-file", "-e", `${base}:nexandra.json`) === null) throw new Refusal(`nexandra.json no está en "${base}". Integrarlo antes de empezar.`);
+	// Sin esto, en Windows y Mac una rama "feature/…" existente convertiría "FEATURE/…" en minúsculas.
+	git.run("pack-refs", "--all");
+	git.run("switch", "--quiet", "--no-track", "-c", branch, base);
+	return note;
 };
 
 const testsMissing = ({ git }, spec) => rulesOf(spec).filter((rule) =>
@@ -93,10 +123,10 @@ const commands = {
 		const spec = project.load(id);
 		requireStatus(spec, "approved");
 		requireApprovedPlan(spec);
-		requireBranch(project, spec);
+		const note = createBranch(project, spec);
 		spec.fields.status = "executing";
 		project.save(spec);
-		return `${spec.name}: executing.`;
+		return `${spec.name}: executing en FEATURE/${spec.name}.${note}`;
 	},
 
 	review: (project, [id]) => {
@@ -259,13 +289,13 @@ function listStatus({ config, git, folder, listFiles }) {
 
 	return [...sources].map(([file, { branch, read }]) => {
 		const name = file.replace(/\.md$/, "");
-		const row = { name, issue: name.match(NUMBERED)?.[1] ?? "", status: "?", round: 0, branch, merged: false, next: "corregir el archivo", problems: [] };
+		const row = { name, issue: name.match(NUMBERED)?.[1] ?? "", status: "?", round: 0, maxRounds: config.review.maxRounds, size: "", sensitive: null, branch, merged: false, next: "corregir el archivo", problems: [] };
 		try {
 			const spec = parseSpec(read(), name);
-			const { status, round, blocked, approved_hash: approvedHash } = spec.fields;
+			const { status, round, size, sensitive, blocked, approved_hash: approvedHash } = spec.fields;
 			if (!NEXT[status]) throw new Refusal(`status desconocido: "${status ?? ""}".`);
 			const merged = status === "reviewed" && /^status: reviewed$/m.test(git.attempt("show", `${integration}:specs/${file}`) ?? "");
-			Object.assign(row, { status, round: Number(round || 0), merged, next: NEXT[status] });
+			Object.assign(row, { status, round: Number(round || 0), size, sensitive: sensitive === "true", merged, next: NEXT[status] });
 			if (merged) return row;
 			if (blocked) row.problems.push(blocked);
 			if (hasQuestions(spec)) row.problems.push("hay preguntas abiertas");
