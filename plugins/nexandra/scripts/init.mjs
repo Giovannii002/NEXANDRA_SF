@@ -1,7 +1,8 @@
 // Prepara un proyecto para el flujo. `detect` solo lee; `apply` crea lo que falte, sin sobrescribir.
 import fs from "node:fs";
 import path from "node:path";
-import { runCommand } from "./lib/command.mjs";
+import { runCli, UsageError } from "./lib/cli.mjs";
+import { gh } from "./lib/github.mjs";
 import { createGit, loadConfig, Refusal } from "./lib/project.mjs";
 
 const USAGE = `Uso: init.mjs detect
@@ -17,11 +18,6 @@ const findRepo = () => {
 	const root = createGit(process.cwd()).attempt("rev-parse", "--show-toplevel");
 	if (!root) throw new Refusal("No hay un repositorio git en esta carpeta.");
 	return path.resolve(root);
-};
-
-const gh = (root, ...args) => {
-	const { status, error, out, err } = runCommand("gh", args, { cwd: root, timeout: 20_000 });
-	return { ok: status === 0, missing: error === "ENOENT", out: status === 0 ? out : err || error || "sin respuesta" };
 };
 
 const hookState = (root, git) => {
@@ -133,16 +129,8 @@ const apply = ({ label, hook }) => {
 	return report.join("\n");
 };
 
-const [command, ...flags] = process.argv.slice(2);
-const valid = (command === "detect" && !flags.length) || (command === "apply" && flags.every((flag) => ["--label", "--hook"].includes(flag)));
-try {
-	if (valid) console.log(command === "detect" ? detect() : apply({ label: flags.includes("--label"), hook: flags.includes("--hook") }));
-	else {
-		console.error(USAGE);
-		process.exitCode = 2;
-	}
-} catch (error) {
-	if (!(error instanceof Refusal)) throw error;
-	console.error(`Rechazado:\n${error.problems.map((problem) => `- ${problem}`).join("\n")}`);
-	process.exitCode = 1;
-}
+runCli(USAGE, ([command, ...flags]) => {
+	if (command === "detect" && !flags.length) return detect();
+	if (command !== "apply" || flags.some((flag) => !["--label", "--hook"].includes(flag))) throw new UsageError();
+	return apply({ label: flags.includes("--label"), hook: flags.includes("--hook") });
+});

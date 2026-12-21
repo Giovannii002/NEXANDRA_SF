@@ -1,15 +1,17 @@
 // Único programa que cambia el estado de una spec. Ver USAGE.
-// Sale con 0 si se hizo, 1 si se rechazó (con los motivos) y 2 si el comando está mal escrito.
 import fs from "node:fs";
 import path from "node:path";
-import { createGit, findRoot, loadConfig, readText, Refusal } from "./lib/project.mjs";
+import { refuseIf, runCli, UsageError } from "./lib/cli.mjs";
+import { readText, Refusal } from "./lib/project.mjs";
 import {
-	decisionsOf, findingsOf, formatProblems, formatSpec, hashOf, hasQuestions, parseSpec, planProblems, resultOf, rulesOf, setResults, tasksOf,
+	approvalProblems, decisionsOf, findingsOf, formatProblems, hashOf, hasQuestions, parseSpec, resultOf, rulesOf, setResults, tasksOf,
 } from "./lib/spec.mjs";
+import { createProject } from "./lib/workspace.mjs";
 
 const USAGE = `Uso: state.mjs <comando> (<spec> es el número de issue o el nombre del borrador)
 
   status [<spec>] [--json]            Estado, siguiente paso y bloqueos
+  check <spec>                        Dice si un borrador está listo para aprobarse
   approve <spec> [--issue <n>]        draft → approved
   start <spec>                        approved → executing
   review <spec>                       executing → reviewing
@@ -22,37 +24,7 @@ const USAGE = `Uso: state.mjs <comando> (<spec> es el número de issue o el nomb
   unblock <spec>                      Quita la pausa`;
 
 const NEXT = { draft: "sdd-plan", approved: "sdd-execute", executing: "sdd-execute", reviewing: "sdd-review", reviewed: "sdd-close" };
-const NOT_SPECS = ["README.md", "lessons.md"];
 const NUMBERED = /^(\d+)-/;
-
-class UsageError extends Error {}
-
-const refuseIf = (problems) => {
-	if (problems.length) throw new Refusal(problems);
-};
-
-const createProject = () => {
-	const root = findRoot();
-	const config = loadConfig(root);
-	const git = createGit(root);
-	const folder = path.join(root, "specs");
-
-	const listFiles = () => (fs.existsSync(folder) ? fs.readdirSync(folder) : [])
-		.filter((file) => file.endsWith(".md") && !NOT_SPECS.includes(file));
-
-	const load = (id) => {
-		const name = String(id).replaceAll("\\", "/").replace(/^.*\//, "").replace(/\.md$/, "");
-		const found = listFiles().filter((file) => file === `${name}.md` || (/^\d+$/.test(name) && file.startsWith(`${name}-`)));
-		if (!found.length) throw new Refusal(`No se encontró la spec "${id}" en la rama actual.`);
-		if (found.length > 1) throw new Refusal(`Hay varias specs con el número ${name}: ${found.join(", ")}.`);
-		const specName = found[0].replace(/\.md$/, "");
-		return parseSpec(readText(path.join(folder, found[0])), specName);
-	};
-
-	const save = (spec) => fs.writeFileSync(path.join(folder, `${spec.name}.md`), formatSpec(spec));
-
-	return { config, git, folder, listFiles, load, save };
-};
 
 const requireStatus = (spec, ...allowed) => refuseIf(allowed.includes(spec.fields.status)
 	? [] : [`${spec.name} está en "${spec.fields.status}"; se necesita ${allowed.join(" o ")}.`]);
@@ -89,17 +61,22 @@ const resetReview = (spec) => {
 };
 
 const commands = {
+	check: (project, [id]) => {
+		const spec = project.load(id);
+		requireStatus(spec, "draft");
+		refuseIf(approvalProblems(spec));
+		return `${spec.name}: listo para aprobarse.`;
+	},
+
 	approve: (project, [id], { issue }) => {
 		const spec = project.load(id);
 		requireStatus(spec, "draft");
-		const problems = planProblems(spec);
+		const problems = approvalProblems(spec);
 		const current = spec.name.match(NUMBERED)?.[1];
-		const number = issue ?? current;
-		if (spec.fields.blocked) problems.push(`${spec.name} está en pausa: ${spec.fields.blocked}`);
+		const number = issue ?? (current || spec.fields.issue);
 		if (!/^[1-9]\d*$/.test(number ?? "")) problems.push("Falta el número de issue (--issue <n>).");
 		else if (current && current !== number) problems.push(`La spec ya tiene el issue ${current}.`);
 		else if (!current && project.listFiles().some((file) => file.startsWith(`${number}-`))) problems.push(`Ya hay una spec con el issue ${number}.`);
-		if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(spec.name)) problems.push("El nombre debe usar minúsculas sin acentos, números y guiones.");
 		refuseIf(problems);
 
 		const previous = spec.name;
@@ -312,21 +289,8 @@ const parseArgs = (argv) => {
 	return { args, options };
 };
 
-const main = () => {
-	const [name, ...rest] = process.argv.slice(2);
+runCli(USAGE, ([name, ...rest]) => {
 	const { args, options } = parseArgs(rest);
 	if (!Object.hasOwn(commands, name ?? "") || (name !== "status" && !args.length)) throw new UsageError();
-	console.log(commands[name](createProject(), args, options));
-};
-
-try {
-	main();
-} catch (error) {
-	if (error instanceof UsageError) {
-		console.error(USAGE);
-		process.exitCode = 2;
-	} else if (error instanceof Refusal) {
-		console.error(`Rechazado:\n${error.problems.map((problem) => `- ${problem}`).join("\n")}`);
-		process.exitCode = 1;
-	} else throw error;
-}
+	return commands[name](createProject(), args, options);
+});

@@ -232,6 +232,8 @@ Un issue por spec, y uno por FIX o HOTFIX. Las tareas son casillas en su descrip
 | Se abre el PR | Casillas terminadas; el PR lo enlaza |
 | Fusionado | Se cierra |
 
+Si se parte de un issue existente, se conservan su título y su texto; el resumen de la spec se agrega al final y se actualiza ahí.
+
 Ni el issue ni el PR describen vulnerabilidades: solo cuántas hubo y su estado. Si una pausa es por seguridad, el issue solo dice que hace falta una decisión. Tampoco llevan credenciales ni copias de la spec.
 
 ## 10. Estados

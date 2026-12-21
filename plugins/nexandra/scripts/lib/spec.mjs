@@ -50,7 +50,7 @@ export const formatSpec = ({ fields, intro, sections }) => {
 	return `---\n${header}\n---\n${body.trimEnd()}\n`;
 };
 
-const contentOf = (spec, title) => (spec.sections.get(title) ?? []).join("\n").replace(/<!--[\s\S]*?-->/g, "").trim();
+export const contentOf = (spec, title) => (spec.sections.get(title) ?? []).join("\n").replace(/<!--[\s\S]*?-->/g, "").trim();
 
 // Un elemento es una línea "- ..." sin sangría con sus líneas siguientes. Los tachados (~~) no cuentan.
 const itemsOf = (spec, title, pattern) => {
@@ -71,8 +71,8 @@ const mentions = (text, prefix) => [...text.matchAll(new RegExp(`\\b${prefix}-\\
 
 export const rulesOf = (spec) => itemsOf(spec, "Reglas", /^- \*\*(R-\d{2,})\b/).map(({ match }) => match[1]);
 
-export const tasksOf = (spec) => itemsOf(spec, "Tareas", /^- \[([ x])\] \*\*(T-\d{2,})\b/)
-	.map(({ match, text }) => ({ id: match[2], done: match[1] === "x", rules: mentions(text, "R"), findings: mentions(text, "H") }));
+export const tasksOf = (spec) => itemsOf(spec, "Tareas", /^- \[([ x])\] \*\*(T-\d{2,}) · (.+?)\*\*/)
+	.map(({ match, text }) => ({ id: match[2], done: match[1] === "x", title: match[3], rules: mentions(text, "R"), findings: mentions(text, "H") }));
 
 export const decisionsOf = (spec) => itemsOf(spec, "Decisiones", /^- \*\*(D-\d{2,})\b/).map(({ match }) => match[1]);
 
@@ -122,6 +122,12 @@ export const planProblems = (spec) => {
 	}
 	return problems;
 };
+
+export const approvalProblems = (spec) => [
+	...planProblems(spec),
+	...(spec.fields.blocked ? [`${spec.name} está en pausa: ${spec.fields.blocked}`] : []),
+	...(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(spec.name) ? [] : ["El nombre debe usar minúsculas sin acentos, números y guiones."]),
+];
 
 const digest = (value) => createHash("sha256").update(value).digest("hex").slice(0, 16);
 const normalized = (lines) => lines.map((line) => line.trimEnd()).join("\n").trim();

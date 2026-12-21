@@ -67,7 +67,7 @@ export const createRepo = (t, config = {}) => {
 			git("commit", "-q", "--allow-empty", "-m", message);
 		},
 		run: (name, ...args) => {
-			const { status, stdout, stderr } = spawnSync(process.execPath, [script(name), ...args], { cwd: root, encoding: "utf8" });
+			const { status, stdout, stderr } = spawnSync(process.execPath, [script(name), ...args], { cwd: root, encoding: "utf8", env: { ...process.env, ...repo.env } });
 			return { code: status, out: stdout + stderr };
 		},
 		state: (...args) => repo.run("state", ...args),
