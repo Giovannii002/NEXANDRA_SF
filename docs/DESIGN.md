@@ -423,4 +423,8 @@ Probado el 2026-12-21 en Windows, instalando desde una carpeta local, con Claude
 
 **Cuidado con los acentos:** en Windows, Codex leyó la skill con PowerShell y los acentos llegaron dañados. Las skills deben pedir leer y escribir siempre en UTF-8, y el script de estados debe rechazar una spec con texto dañado.
 
+**Sandbox de Codex en Windows:** no permite las tuberías con las que Node captura la salida de otros programas. Los scripts usan archivos temporales en ese caso, lo que requiere el modo `workspace-write`. Escribir en `.git` (hooks, ramas, commits) y usar `gh` necesita permiso de la persona.
+
+**Ramas en mayúsculas:** si existe una rama `feature/…`, git en Windows guarda `FEATURE/43-x` como `feature/43-x`. Se evita con `git pack-refs --all` antes de crear la rama; lo hace `sdd-execute`.
+
 Falta probar la instalación desde GitHub.

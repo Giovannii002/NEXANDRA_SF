@@ -4,7 +4,7 @@ import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const SCRIPT = fileURLToPath(new URL("../plugins/nexandra/scripts/state.mjs", import.meta.url));
+const script = (name) => fileURLToPath(new URL(`../plugins/nexandra/scripts/${name}.mjs`, import.meta.url));
 
 export const MINOR = `---
 status: draft
@@ -66,10 +66,11 @@ export const createRepo = (t, config = {}) => {
 			git("add", "-A");
 			git("commit", "-q", "--allow-empty", "-m", message);
 		},
-		state: (...args) => {
-			const { status, stdout, stderr } = spawnSync(process.execPath, [SCRIPT, ...args], { cwd: root, encoding: "utf8" });
+		run: (name, ...args) => {
+			const { status, stdout, stderr } = spawnSync(process.execPath, [script(name), ...args], { cwd: root, encoding: "utf8" });
 			return { code: status, out: stdout + stderr };
 		},
+		state: (...args) => repo.run("state", ...args),
 	};
 	git("init", "-q", "-b", "dev");
 	git("config", "user.name", "Prueba");
