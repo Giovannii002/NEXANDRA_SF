@@ -1,0 +1,12 @@
+{
+  "name": "nexandra",
+  "interface": { "displayName": "Nexandra" },
+  "plugins": [
+    {
+      "name": "nexandra",
+      "source": { "source": "local", "path": "./plugins/nexandra" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

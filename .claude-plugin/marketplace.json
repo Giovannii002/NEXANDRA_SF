@@ -1,0 +1,12 @@
+{
+  "name": "nexandra",
+  "owner": { "name": "Nexandra" },
+  "description": "Spec-Driven Development para Claude y Codex",
+  "plugins": [
+    {
+      "name": "nexandra",
+      "source": "./plugins/nexandra",
+      "description": "Planear, ejecutar, revisar y cerrar cambios a partir de una spec"
+    }
+  ]
+}
