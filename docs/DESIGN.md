@@ -103,6 +103,22 @@ Lo que no cambia el comportamiento esperado no lleva spec (§11).
 - Un plan con preguntas abiertas no se puede aprobar.
 - Si surge una al ejecutar o revisar, el flujo se detiene, la anota aquí y avisa en el issue. Si la respuesta cambia algo aprobado, vuelve a Planear; si solo aclara, continúa.
 
+### 3.5. Formato
+
+El script de estados lee estas líneas; las que no siguen el formato se rechazan en lugar de ignorarse. Los títulos de sección (`## Reglas`) siempre van en español, sin importar `language`.
+
+```markdown
+- **R-01 · Formato.** El reporte sale en CSV.
+- **D-01 · CSV.** Es lo que usa el cliente.
+- [ ] **T-01 · Exportar** (R-01)
+- [ ] **T-03 · Corregir el acceso** (H-01)
+- **H-01 · alta · abierto** · Resumen neutro.
+```
+
+- Un hallazgo es `crítica`, `alta`, `media` o `baja`, y está `abierto`, `corregido` o `aceptado`. Si se acepta, cita su `D-xx`.
+- Lo que se retira se tacha: `- ~~**R-03 · Vieja.**~~ Motivo.`
+- Las líneas `Validar` y `Seguridad` de Revisión las escribe el script, con el commit revisado.
+
 ## 4. Planear
 
 **Objetivo:** un plan que se aprueba una sola vez y que otro agente puede ejecutar sin adivinar.
