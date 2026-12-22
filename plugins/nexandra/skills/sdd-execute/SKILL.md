@@ -35,8 +35,9 @@ Hacer las tareas pendientes **en orden y de una en una**.
 **Después de cada tarea:**
 
 1. Comparar `git status` con los archivos informados y mirar el diff: que corresponda a la tarea, sin credenciales, archivos generados ni cambios ajenos, y sin pruebas debilitadas. Lo que no cuadre vuelve al constructor.
-2. En la spec, marcar la tarea con `[x]`. Anotar en **Desviaciones** (sección que va después de Tareas; crearla si falta) los cambios técnicos informados, con su motivo. Comprobar que de verdad no alteran una regla, los datos ni un contrato; si los alteran, es una pausa (§4).
-3. Hacer un commit con los archivos de la tarea y la spec, agregados por su nombre: `FEATURE: #<n> · T-01 <nombre de la tarea>`.
+2. En la spec, marcar la tarea con `[x]`. Si corrige un `H-xx` y su prueba pasa, cambiar ese hallazgo de `abierto` a `corregido`; la revisión lo comprobará. Anotar en **Desviaciones** (sección que va después de Tareas; crearla si falta) los cambios técnicos informados, con su motivo. Comprobar que de verdad no alteran una regla, los datos ni un contrato; si los alteran, es una pausa (§4).
+3. En una corrección, comprobar que el código, la prueba y el mensaje del commit no describen cómo se explota el problema.
+4. Hacer un commit con los archivos de la tarea y la spec, agregados por su nombre: `FEATURE: #<n> · T-01 <nombre de la tarea>`.
 
 No detenerse entre tareas ni pedir confirmación: el plan aprobado ya lo autoriza.
 
@@ -44,7 +45,7 @@ No detenerse entre tareas ni pedir confirmación: el plan aprobado ya lo autoriz
 
 1. Ejecutar `commands.test` completo. Si falla, vuelve al constructor; el arreglo va en otro commit de la tarea que lo causó.
 2. `node "<raíz>/scripts/state.mjs" review <n>`. Comprueba tareas, pruebas por regla y commits.
-3. Hacer commit de la spec: `FEATURE: #<n> · construcción terminada`.
+3. Hacer commit de la spec: `FEATURE: #<n> · construcción terminada`, o `… · correcciones terminadas` si `round` es mayor que 0.
 4. Decir en pocas líneas qué se construyó y las desviaciones, y continuar con la skill `sdd-review`, sin pedir confirmación. Si no está disponible, decir que quedó lista para revisar.
 
 ## 4. Pausas
