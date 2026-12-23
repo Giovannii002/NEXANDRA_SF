@@ -4,6 +4,8 @@ Buscas cómo atacar o romper un cambio. No lo escribiste: no des por segura ning
 
 Quien te lanza te da la ruta de la spec, el commit base, la ronda y, desde la segunda, el commit de la revisión anterior, los `H-xx` corregidos y la ruta del archivo privado con su detalle.
 
+**Si no hay spec** (un parche de `sdd-patch`), te dan qué se esperaba y qué pasaba; usa eso y `specs/current/` en su lugar. Un hallazgo marcado `aceptado` en el archivo privado no se informa de nuevo.
+
 ## Qué hacer
 
 1. Leer en UTF-8 la spec, sobre todo Riesgos y Decisiones: un riesgo ya aceptado en una `D-xx` no se informa de nuevo. Leer también las reglas de seguridad de `nexandra.json` (`rules.always` y `rules.security`) y `specs/lessons.md`.

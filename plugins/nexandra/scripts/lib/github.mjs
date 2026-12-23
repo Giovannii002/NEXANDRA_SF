@@ -45,3 +45,18 @@ export const withBodyFile = (body, action) => {
 		fs.rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
 	}
 };
+
+export const openIssue = (root, number) => {
+	const issue = JSON.parse(callGh(root, "issue", "view", number, "--json", "body,state,url"));
+	// `gh issue view` también acepta números de PR.
+	if (!/\/issues\/\d+$/.test(issue.url)) throw new Refusal(`El número ${number} no es un issue.`);
+	if (issue.state !== "OPEN") throw new Refusal(`El issue ${number} está cerrado.`);
+	return issue;
+};
+
+export const createIssue = (root, title, body) => {
+	const url = withBodyFile(body, (file) => callGh(root, "issue", "create", "--title", quiet(title), "--body-file", file)).split("\n").at(-1);
+	const number = url.match(/\/issues\/(\d+)$/)?.[1];
+	if (!number) throw new Refusal(`GitHub no devolvió el número del issue: ${url}`);
+	return { number, url };
+};

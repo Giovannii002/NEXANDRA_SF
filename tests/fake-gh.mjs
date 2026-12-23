@@ -43,7 +43,8 @@ if (area === "issue" && action === "create") {
 	});
 	console.log(url(number, "pull"));
 } else if (area === "pr" && action === "edit") {
-	findPr().body = fs.readFileSync(flag("--body-file"), "utf8");
+	if (rest.includes("--add-label")) findPr().labels = [flag("--add-label")];
+	else findPr().body = fs.readFileSync(flag("--body-file"), "utf8");
 } else if (area === "pr" && action === "merge") {
 	const pr = findPr();
 	const head = headOf(pr);

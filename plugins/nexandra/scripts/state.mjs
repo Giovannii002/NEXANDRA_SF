@@ -1,8 +1,9 @@
 // Único programa que cambia el estado de una spec. Ver USAGE.
 import fs from "node:fs";
 import path from "node:path";
+import { createBranch } from "./lib/branches.mjs";
 import { refuseIf, runCli, UsageError } from "./lib/cli.mjs";
-import { CODE, dirtyFiles, requireApprovedPlan, requireBranch, requireCommitted, requireStatus } from "./lib/guards.mjs";
+import { CODE, codeChanged, requireApprovedPlan, requireBranch, requireCommitted, requireStatus } from "./lib/guards.mjs";
 import { readText, Refusal } from "./lib/project.mjs";
 import {
 	approvalProblems, decisionsOf, findingsOf, formatProblems, hashOf, hasQuestions, parseSpec, resultOf, rulesOf, setResults, tasksOf,
@@ -26,36 +27,6 @@ const USAGE = `Uso: state.mjs <comando> (<spec> es el número de issue o el nomb
 
 const NEXT = { draft: "sdd-plan", approved: "sdd-execute", executing: "sdd-execute", reviewing: "sdd-review", reviewed: "sdd-close" };
 const NUMBERED = /^(\d+)-/;
-
-// Crea la rama de la spec desde integración, llevándose la spec aún sin commit.
-const createBranch = ({ config, git }, spec) => {
-	const branch = `FEATURE/${spec.name}`;
-	const { integration } = config.branches;
-	if (git.run("branch", "--show-current") === branch) return "";
-	if (git.attempt("show-ref", "--verify", "--quiet", `refs/heads/${branch}`) !== null) throw new Refusal(`La rama "${branch}" ya existe. Cambiar a ella.`);
-	const others = dirtyFiles(git).filter((line) => line.slice(3) !== `specs/${spec.name}.md`);
-	if (others.length) throw new Refusal(`Hay cambios ajenos a la spec sin commit:\n  ${others.join("\n  ")}`);
-
-	const local = git.attempt("rev-parse", "--verify", "--quiet", `refs/heads/${integration}`);
-	let base = local && integration;
-	let note = "";
-	if (git.attempt("remote", "get-url", "origin") !== null) {
-		if (git.attempt("fetch", "--quiet", "origin", integration) === null) note = ` Aviso: no se pudo actualizar "${integration}" desde origin.`;
-		const remote = `origin/${integration}`;
-		if (git.attempt("rev-parse", "--verify", "--quiet", `refs/remotes/${remote}`) !== null) {
-			if (local && git.attempt("merge-base", "--is-ancestor", local, remote) === null) {
-				throw new Refusal(`"${integration}" tiene commits que no están en origin: entrarían en esta rama o se perderían de vista. Subirlos antes con su propio PR.`);
-			}
-			base = remote;
-		}
-	}
-	if (!base) throw new Refusal(`No existe la rama de integración "${integration}".`);
-	if (git.attempt("cat-file", "-e", `${base}:nexandra.json`) === null) throw new Refusal(`nexandra.json no está en "${base}". Integrarlo antes de empezar.`);
-	// Sin esto, en Windows y Mac una rama "feature/…" existente convertiría "FEATURE/…" en minúsculas.
-	git.run("pack-refs", "--all");
-	git.run("switch", "--quiet", "--no-track", "-c", branch, base);
-	return note;
-};
 
 const testsMissing = ({ git }, spec) => rulesOf(spec).filter((rule) =>
 	git.attempt("grep", "-qE", `(^|[^0-9])${spec.fields.issue}/${rule}([^0-9]|$)`, "--", ".", ":(exclude)specs", ":(exclude)*.md") === null);
@@ -98,7 +69,7 @@ const commands = {
 		const spec = project.load(id);
 		requireStatus(spec, "approved");
 		requireApprovedPlan(spec);
-		const note = createBranch(project, spec);
+		const note = createBranch(project, { branch: `FEATURE/${spec.name}`, base: project.config.branches.integration, allowed: `specs/${spec.name}.md` });
 		spec.fields.status = "executing";
 		project.save(spec);
 		return `${spec.name}: executing en FEATURE/${spec.name}.${note}`;
@@ -243,11 +214,6 @@ const commands = {
 		].join("\n")).join("\n");
 	},
 };
-
-function codeChanged({ git }, commit) {
-	const files = commit ? git.attempt("diff", "--name-only", commit, "HEAD", ...CODE) : null;
-	return files === null || files !== "";
-}
 
 // Specs de la carpeta actual y de las demás ramas FEATURE/. Las fusionadas se reconocen en la rama de integración.
 function listStatus({ config, git, folder, listFiles }) {

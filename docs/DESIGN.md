@@ -34,7 +34,7 @@ Desde la aprobación, cada componente inicia el siguiente. Las skills también s
 Tres skills de apoyo:
 
 - **`sdd-init`:** prepara un proyecto (§14).
-- **`sdd-status`:** muestra cada spec, su siguiente paso, qué la detiene y qué skill usar para retomarla. Solo ejecuta el script de estados.
+- **`sdd-status`:** muestra cada spec, su siguiente paso, qué la detiene y qué skill usar para retomarla. Muestra también los parches en curso. Solo ejecuta los scripts.
 - **`sdd-patch`:** lleva de principio a fin los cambios sin spec (§11).
 
 Ninguna skill se ejecuta en un proyecto sin `nexandra.json`, salvo `sdd-init`.
@@ -213,7 +213,7 @@ Un script comprueba que se cumpla todo:
 - no borra ni transforma datos existentes;
 - no se aceptaron riesgos durante la revisión.
 
-Cómo lo comprueba `close.mjs`:
+Cómo se comprueba (`lib/release.mjs`, común a `close.mjs` y `patch.mjs`):
 
 - **Código revisado:** git calcula la fusión limpia de `reviewed_commit` con integración; si el código de la rama no es idéntico, se vuelve a revisar. Así un conflicto resuelto a mano nunca se fusiona sin revisión.
 - **Pruebas:** las ejecuta él mismo y solo fusiona el commit exacto que las pasó.
@@ -316,7 +316,15 @@ Solo FEATURE, FIX y HOTFIX llevan issue.
 
 - **Error sin regla escrita:** si lo esperado es evidente, se corrige y la regla se agrega a `specs/current/`. Si es discutible, se pregunta.
 - **HOTFIX:** sale de producción y su PR a producción siempre lo fusiona la persona. Después se abre otro PR para llevarlo a integración.
-- **Sesión cortada:** no hay estado guardado; se retoma desde la rama y se repite la revisión.
+- **Sesión cortada:** se retoma desde la rama. El avance de la revisión vive en `.nexandra/private/`; si falta, por ejemplo en otra computadora, se repite.
+
+Cómo lo comprueba `patch.mjs`, además de lo de §7.1:
+
+- **FIX y HOTFIX:** existe una prueba con el nombre `#51 · …`.
+- **REFACTOR:** no se modificó ni borró ningún archivo de pruebas existente. Los reconoce por los nombres habituales.
+- **CHORE:** como nadie más lo revisa, solo se fusiona sin la persona si únicamente cambia documentación que no esté en `rules`.
+- **Sensible:** lo declara la skill al publicar.
+- **HOTFIX a integración:** va en la rama `HOTFIX/…-integracion` y conserva la revisión si la fusión es limpia; con conflictos, se revisa otra vez. El issue se cierra al final.
 
 ## 12. Seguridad de lo que se publica
 

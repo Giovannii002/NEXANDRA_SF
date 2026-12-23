@@ -1,6 +1,6 @@
 // Publica en GitHub el resumen de una spec: objetivo, alcance y tareas. Nunca reglas, riesgos ni hallazgos.
 import { refuseIf, runCli, UsageError } from "./lib/cli.mjs";
-import { callGh, gh, mergeSummary, quiet, withBodyFile, wrapSummary } from "./lib/github.mjs";
+import { callGh, createIssue, gh, mergeSummary, openIssue, quiet, withBodyFile, wrapSummary } from "./lib/github.mjs";
 import { Refusal } from "./lib/project.mjs";
 import { approvalProblems, contentOf, tasksOf } from "./lib/spec.mjs";
 import { createProject } from "./lib/workspace.mjs";
@@ -29,15 +29,11 @@ const publish = (id, requested) => {
 	if (requested !== undefined && !/^[1-9]\d*$/.test(requested)) throw new UsageError();
 	if (requested && known && requested !== known) throw new Refusal(`La spec ya tiene el issue ${known}.`);
 	const number = requested ?? known;
-	const call = (...args) => callGh(project.root, ...args);
 
 	if (number) {
 		if (project.listFiles().some((file) => file !== `${spec.name}.md` && file.startsWith(`${number}-`))) throw new Refusal(`Ya hay una spec con el issue ${number}.`);
-		const issue = JSON.parse(call("issue", "view", number, "--json", "body,state,url"));
-		// `gh issue view` también acepta números de PR.
-		if (!/\/issues\/\d+$/.test(issue.url)) throw new Refusal(`El número ${number} no es un issue.`);
-		if (issue.state !== "OPEN") throw new Refusal(`El issue ${number} está cerrado.`);
-		withBodyFile(mergeSummary(issue.body, summaryOf(spec)), (file) => call("issue", "edit", number, "--body-file", file));
+		const issue = openIssue(project.root, number);
+		withBodyFile(mergeSummary(issue.body, summaryOf(spec)), (file) => callGh(project.root, "issue", "edit", number, "--body-file", file));
 		if (!known) {
 			spec.fields.issue = number;
 			project.save(spec);
@@ -47,9 +43,7 @@ const publish = (id, requested) => {
 
 	const title = spec.intro.find((line) => line.startsWith("# "))?.slice(2).trim();
 	if (!title) throw new Refusal("La spec no tiene título (# …).");
-	const url = withBodyFile(summaryOf(spec), (file) => call("issue", "create", "--title", quiet(title), "--body-file", file)).split("\n").at(-1);
-	const created = url.match(/\/issues\/(\d+)$/)?.[1];
-	if (!created) throw new Refusal(`GitHub no devolvió el número del issue: ${url}`);
+	const { number: created, url } = createIssue(project.root, title, summaryOf(spec));
 	// Se guarda enseguida: si algo se corta después, repetir el comando actualiza este issue en lugar de crear otro.
 	spec.fields.issue = created;
 	project.save(spec);

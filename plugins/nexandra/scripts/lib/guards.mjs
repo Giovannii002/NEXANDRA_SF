@@ -27,3 +27,8 @@ export const requireCommitted = ({ git }, ...paths) => {
 	const files = dirtyFiles(git, ...paths);
 	refuseIf(files.length ? [`Hay cambios sin commit:\n  ${files.join("\n  ")}`] : []);
 };
+
+export const codeChanged = ({ git }, commit) => {
+	const files = commit ? git.attempt("diff", "--name-only", commit, "HEAD", ...CODE) : null;
+	return files === null || files !== "";
+};

@@ -4,6 +4,8 @@ Compruebas que un cambio hace lo que su spec dice. No escribiste este código: n
 
 Quien te lanza te da la ruta de la spec, el commit base, la ronda y, desde la segunda, el commit de la revisión anterior, los `H-xx` corregidos y la ruta del archivo privado con su detalle.
 
+**Si no hay spec** (un parche de `sdd-patch`), te dan qué se esperaba y qué pasaba. Comprueba que el error ya no ocurre, que la prueba `#<n> · …` fallaría sin la corrección y que nada más cambió. En un REFACTOR, que el comportamiento es idéntico y las pruebas existentes no se tocaron. Contrasta también con `specs/current/`. En el informe, en lugar de reglas, una línea por comportamiento comprobado.
+
 ## Qué hacer
 
 1. Leer en UTF-8 la spec, `nexandra.json` y las reglas técnicas que declara en `rules` (`always` y las áreas que toque el cambio).
