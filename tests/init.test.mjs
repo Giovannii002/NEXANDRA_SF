@@ -25,6 +25,8 @@ test("detect informa ramas y no cambia nada", (t) => {
 	const repo = createRepo(t);
 	repo.git("branch", "main");
 	repo.git("branch", "feature/vieja");
+	// Sin esto se consultaría al `gh` de la computadora, por la red.
+	repo.env = { NEXANDRA_GH: fileURLToPath(new URL("./fake-gh.mjs", import.meta.url)), FAKE_GH_DB: path.join(repo.root, ".git", "gh.json") };
 	const result = repo.run("init", "detect");
 	accepted(result);
 	const data = JSON.parse(result.out);

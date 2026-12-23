@@ -42,9 +42,7 @@ export const FULL = MINOR.replace("size: minor", "size: full")
 	.replace("## Reglas", "## Flujo\n\n1. La persona pide el reporte.\n\n## Reglas")
 	.replace("## Decisiones", "## Riesgos\n\nNinguno especial.\n\n## Decisiones");
 
-export const createRepo = (t, config = {}) => {
-	const root = fs.mkdtempSync(path.join(os.tmpdir(), "nexandra-"));
-	t.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
+export const openRepo = (root) => {
 	const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 	const file = (name) => path.join(root, name);
 	const repo = {
@@ -72,11 +70,20 @@ export const createRepo = (t, config = {}) => {
 		},
 		state: (...args) => repo.run("state", ...args),
 	};
+	return repo;
+};
+
+export const createRepo = (t, config = {}, files = {}) => {
+	const root = fs.mkdtempSync(path.join(os.tmpdir(), "nexandra-"));
+	t.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
+	const repo = openRepo(root);
+	const { git } = repo;
 	git("init", "-q", "-b", "dev");
 	git("config", "user.name", "Prueba");
 	git("config", "user.email", "prueba@example.com");
 	git("config", "core.autocrlf", "false");
 	git("config", "commit.gpgsign", "false");
+	for (const [name, content] of Object.entries(files)) repo.write(name, content);
 	repo.write("nexandra.json", JSON.stringify({ version: 1, branches: { integration: "dev" }, commands: { test: "true" }, ...config }));
 	repo.commit("inicio");
 	return repo;
@@ -97,8 +104,8 @@ const steps = [
 	}],
 ];
 
-export const repoAt = (t, target, { spec = MINOR, config } = {}) => {
-	const repo = createRepo(t, config);
+export const repoAt = (t, target, { spec = MINOR, config, files } = {}) => {
+	const repo = createRepo(t, config, files);
 	repo.write("specs/exportar-reporte.md", spec);
 	for (const [status, run] of target === "draft" ? [] : steps) {
 		const { code, out } = run(repo);

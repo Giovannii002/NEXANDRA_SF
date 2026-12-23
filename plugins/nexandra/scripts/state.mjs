@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { refuseIf, runCli, UsageError } from "./lib/cli.mjs";
+import { CODE, dirtyFiles, requireApprovedPlan, requireBranch, requireCommitted, requireStatus } from "./lib/guards.mjs";
 import { readText, Refusal } from "./lib/project.mjs";
 import {
 	approvalProblems, decisionsOf, findingsOf, formatProblems, hashOf, hasQuestions, parseSpec, resultOf, rulesOf, setResults, tasksOf,
@@ -14,7 +15,7 @@ const USAGE = `Uso: state.mjs <comando> (<spec> es el número de issue o el nomb
   check <spec>                        Dice si un borrador está listo para aprobarse
   approve <spec> [--issue <n>]        draft → approved
   start <spec>                        approved → executing; crea la rama si no existe
-  review <spec>                       executing → reviewing
+  review <spec>                       executing → reviewing; también reviewed → reviewing si el código cambió
   result <spec> <validar|seguridad> <aprobado|falla>
   correct <spec>                      reviewing → executing (suma una ronda)
   accept-risk <spec>                  Registra un riesgo que la persona aceptó
@@ -25,32 +26,6 @@ const USAGE = `Uso: state.mjs <comando> (<spec> es el número de issue o el nomb
 
 const NEXT = { draft: "sdd-plan", approved: "sdd-execute", executing: "sdd-execute", reviewing: "sdd-review", reviewed: "sdd-close" };
 const NUMBERED = /^(\d+)-/;
-
-const requireStatus = (spec, ...allowed) => refuseIf(allowed.includes(spec.fields.status)
-	? [] : [`${spec.name} está en "${spec.fields.status}"; se necesita ${allowed.join(" o ")}.`]);
-
-// Comprobaciones comunes a toda transición posterior a la aprobación.
-const requireApprovedPlan = (spec) => refuseIf([
-	...(spec.fields.blocked ? [`${spec.name} está en pausa: ${spec.fields.blocked}`] : []),
-	...(hasQuestions(spec) ? ["Hay preguntas abiertas."] : []),
-	...(spec.name.startsWith(`${spec.fields.issue}-`) ? [] : ["El issue del encabezado no coincide con el nombre del archivo."]),
-	...(spec.fields.approved_hash !== hashOf(spec) ? ["El plan cambió después de aprobarse. Volver a sdd-plan (reopen) o deshacer el cambio."] : []),
-	...formatProblems(spec),
-]);
-
-const requireBranch = ({ git }, spec) => {
-	const expected = `FEATURE/${spec.name}`;
-	const branch = git.run("branch", "--show-current");
-	refuseIf(branch === expected ? [] : [`La rama actual es "${branch}"; se necesita "${expected}".`]);
-};
-
-const dirtyFiles = (git, ...paths) => git.run("status", "--porcelain", "--untracked-files=all", ...paths).split("\n").filter(Boolean);
-const CODE = ["--", ".", ":(exclude)specs"];
-
-const requireCommitted = ({ git }, ...paths) => {
-	const files = dirtyFiles(git, ...paths);
-	refuseIf(files.length ? [`Hay cambios sin commit:\n  ${files.join("\n  ")}`] : []);
-};
 
 // Crea la rama de la spec desde integración, llevándose la spec aún sin commit.
 const createBranch = ({ config, git }, spec) => {
@@ -131,10 +106,11 @@ const commands = {
 
 	review: (project, [id]) => {
 		const spec = project.load(id);
-		requireStatus(spec, "executing");
+		requireStatus(spec, "executing", "reviewed");
 		requireApprovedPlan(spec);
 		requireBranch(project, spec);
 		requireCommitted(project);
+		if (spec.fields.status === "reviewed" && !codeChanged(project, spec.fields.reviewed_commit)) throw new Refusal("El código no cambió desde la revisión.");
 		refuseIf([
 			...tasksOf(spec).filter(({ done }) => !done).map((task) => `${task.id} no está terminada.`),
 			...testsMissing(project, spec).map((rule) => `${rule} no tiene una prueba con el nombre "${spec.fields.issue}/${rule} · …".`),

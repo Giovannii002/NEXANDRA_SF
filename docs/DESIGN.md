@@ -213,6 +213,16 @@ Un script comprueba que se cumpla todo:
 - no borra ni transforma datos existentes;
 - no se aceptaron riesgos durante la revisión.
 
+Cómo lo comprueba `close.mjs`:
+
+- **Código revisado:** git calcula la fusión limpia de `reviewed_commit` con integración; si el código de la rama no es idéntico, se vuelve a revisar. Así un conflicto resuelto a mano nunca se fusiona sin revisión.
+- **Pruebas:** las ejecuta él mismo y solo fusiona el commit exacto que las pasó.
+- **Configuración:** `nexandra.json` se lee de integración.
+- **Datos:** cuenta como borrado o transformación cualquier texto en negritas en la sección Datos.
+- **Comentarios:** detiene la fusión cualquier hilo sin resolver, revisión con cambios pedidos o comentario visible de una persona. Los de bots no cuentan, salvo sus hilos.
+- **Comprobaciones:** espera 2 minutos desde la última actualización del PR, porque tardan en aparecer.
+- **Detalle privado:** busca copias en todos los commits, no paráfrasis.
+
 Las protecciones de rama y los permisos del proyecto siempre mandan: si bloquean la fusión, el PR queda para la persona.
 
 ## 8. Memoria del proyecto
@@ -254,6 +264,7 @@ El script de estados es el único que los cambia y rechaza las transiciones inv�
 | `reviewing` | Tareas terminadas, una prueba por regla y todo en commits |
 | `executing` (corregir) | Hallazgos con su tarea y rondas disponibles; suma una ronda |
 | `reviewed` | Validar y seguridad aprobados, sin hallazgos abiertos |
+| `reviewing` (desde `reviewed`) | El código cambió después de la revisión |
 
 "Fusionado" no se guarda: se consulta en el PR.
 

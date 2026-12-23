@@ -1,9 +1,6 @@
 // Publica en GitHub el resumen de una spec: objetivo, alcance y tareas. Nunca reglas, riesgos ni hallazgos.
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { refuseIf, runCli, UsageError } from "./lib/cli.mjs";
-import { gh } from "./lib/github.mjs";
+import { callGh, gh, mergeSummary, quiet, withBodyFile, wrapSummary } from "./lib/github.mjs";
 import { Refusal } from "./lib/project.mjs";
 import { approvalProblems, contentOf, tasksOf } from "./lib/spec.mjs";
 import { createProject } from "./lib/workspace.mjs";
@@ -16,39 +13,13 @@ const USAGE = `Uso: issue.mjs publish <spec> [--issue <n>]
   publish crea el issue de la spec o actualiza el que ya tiene, y guarda su número en el encabezado.
   Con --issue usa uno existente: conserva su título y su texto, y agrega el resumen al final.
   pause marca la spec en pausa y lo avisa en el issue. El motivo es público. resume la quita.`;
-const START = "<!-- nexandra:inicio -->";
-const END = "<!-- nexandra:fin -->";
 
-// Evita que un "@nombre" escrito en la spec notifique a alguien en GitHub.
-const quiet = (text) => text.replace(/(^|[^\w`])@(?=\w)/g, "$1@\u200B");
-
-const summaryOf = (spec) => quiet([
-	START,
+const summaryOf = (spec) => wrapSummary([
 	"### Objetivo", "", contentOf(spec, "Objetivo"), "",
 	"### Alcance", "", contentOf(spec, "Alcance"), "",
 	"### Avance", "", ...tasksOf(spec).map(({ id, done, title }) => `- [${done ? "x" : " "}] ${id} · ${title}`), "",
 	"La spec completa está en la carpeta `specs/`.",
-	END,
-].join("\n"));
-
-const merged = (body, summary) => {
-	const text = body.replace(/\r\n/g, "\n");
-	const start = text.indexOf(START);
-	const end = text.indexOf(END);
-	if (start >= 0 && end > start) return text.slice(0, start) + summary + text.slice(end + END.length);
-	return text.trim() ? `${text.trimEnd()}\n\n${summary}` : summary;
-};
-
-const withBodyFile = (body, action) => {
-	const folder = fs.mkdtempSync(path.join(os.tmpdir(), "nexandra-issue-"));
-	try {
-		const file = path.join(folder, "body.md");
-		fs.writeFileSync(file, body);
-		return action(file);
-	} finally {
-		fs.rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
-	}
-};
+]);
 
 const publish = (id, requested) => {
 	const project = createProject();
@@ -58,11 +29,7 @@ const publish = (id, requested) => {
 	if (requested !== undefined && !/^[1-9]\d*$/.test(requested)) throw new UsageError();
 	if (requested && known && requested !== known) throw new Refusal(`La spec ya tiene el issue ${known}.`);
 	const number = requested ?? known;
-	const call = (...args) => {
-		const result = gh(project.root, ...args);
-		if (!result.ok) throw new Refusal(result.missing ? "No se encontró gh." : `GitHub: ${result.out}`);
-		return result.out;
-	};
+	const call = (...args) => callGh(project.root, ...args);
 
 	if (number) {
 		if (project.listFiles().some((file) => file !== `${spec.name}.md` && file.startsWith(`${number}-`))) throw new Refusal(`Ya hay una spec con el issue ${number}.`);
@@ -70,7 +37,7 @@ const publish = (id, requested) => {
 		// `gh issue view` también acepta números de PR.
 		if (!/\/issues\/\d+$/.test(issue.url)) throw new Refusal(`El número ${number} no es un issue.`);
 		if (issue.state !== "OPEN") throw new Refusal(`El issue ${number} está cerrado.`);
-		withBodyFile(merged(issue.body, summaryOf(spec)), (file) => call("issue", "edit", number, "--body-file", file));
+		withBodyFile(mergeSummary(issue.body, summaryOf(spec)), (file) => call("issue", "edit", number, "--body-file", file));
 		if (!known) {
 			spec.fields.issue = number;
 			project.save(spec);

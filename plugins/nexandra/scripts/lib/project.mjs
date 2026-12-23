@@ -54,13 +54,11 @@ const shapeProblems = (config) => Object.entries(KEYS).flatMap(([section, keys])
 		.map((key) => `nexandra.json: campo desconocido "${section ? `${section}.` : ""}${key}".`);
 });
 
-export const loadConfig = (root) => {
-	const file = path.join(root, "nexandra.json");
+export const parseConfig = (text) => {
 	let config;
 	try {
-		config = JSON.parse(readText(file));
+		config = JSON.parse(text);
 	} catch (error) {
-		if (error instanceof Refusal) throw error;
 		throw new Refusal(`nexandra.json no es JSON válido: ${error.message}`);
 	}
 	if (!isObject(config)) throw new Refusal("nexandra.json debe ser un objeto.");
@@ -85,6 +83,8 @@ export const loadConfig = (root) => {
 	return { ...config, review: { ...config.review, maxRounds } };
 };
 
+export const loadConfig = (root) => parseConfig(readText(path.join(root, "nexandra.json")));
+
 export const createGit = (root) => {
 	const execute = (args) => {
 		const result = runCommand("git", ["-c", "core.quotepath=false", ...args], { cwd: root });
@@ -103,5 +103,5 @@ export const createGit = (root) => {
 		const { status, out } = execute(args);
 		return status === 0 ? out : null;
 	};
-	return { run, attempt };
+	return { run, attempt, execute };
 };
