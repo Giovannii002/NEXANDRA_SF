@@ -63,7 +63,7 @@ Esperar la confirmación. No escribir nada antes.
 - Qué se creó, qué ya existía y qué quedó pendiente, tal como lo dice el script.
 - **GitHub:** en Codex, el sandbox puede impedir que `gh` use la red o su sesión; si falla ahí, repetir el comando con permiso antes de decir que falta. Si `github` indica que falta `gh`, la sesión o el repositorio, decir cómo resolverlo. Sin eso no se pueden aprobar specs, porque su número sale del issue.
 - **Ramas:** si `branches.conflicting` tiene elementos, avisar que en Windows y Mac git puede confundir `feature/` con `FEATURE/`. El flujo lo evita al crear sus ramas, pero conviene no seguir creando ramas con esos prefijos en minúsculas.
-- Los archivos nuevos quedan **sin commit**. Recordar que `nexandra.json` debe llegar a la rama de integración antes de empezar la primera spec, y que el hook es de cada copia del repositorio.
+- Los archivos nuevos quedan **sin commit**. Recordar que `nexandra.json` debe llegar a la rama de integración antes de empezar la primera spec, y también a producción, con su PR, para poder hacer un `HOTFIX`: esa rama sale de producción. El hook es de cada copia del repositorio.
 
 ## Límites
 

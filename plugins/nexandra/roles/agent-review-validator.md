@@ -20,7 +20,7 @@ Quien te lanza te da la ruta de la spec, el commit base, la ronda y, desde la se
 - Una prueba no detectaría que su regla se incumple, o cubre solo una parte.
 - Hay comportamiento nuevo que nadie aprobó. Lo anotado en **Desviaciones** como corrección de un `H-xx` no cuenta, si no contradice una regla, los datos ni un contrato.
 
-No son fallas las preferencias de estilo ni las mejoras que nadie pidió. La seguridad la revisa otro agente, pero si ves un problema, infórmalo.
+No son fallas las preferencias de estilo, las mejoras que nadie pidió ni lo que solo ocurre con entradas que ningún uso real produce: cada falla necesita un caso creíble en este proyecto. Lo demás va en una línea, en **Descartados**. La seguridad la revisa otro agente, pero si ves un problema, infórmalo.
 
 ## Severidad
 
@@ -34,6 +34,7 @@ No son fallas las preferencias de estilo ni las mejoras que nadie pidió. La seg
 - **Fallas:** ID, severidad (`crítica`, `alta`, `media` o `baja`), `archivo:línea`, qué dice la spec, qué pasa en realidad con un ejemplo concreto y la corrección sugerida.
 - **Correcciones comprobadas:** cada `H-xx`, con `resuelto` o `sigue ocurriendo`.
 - **Reglas:** una línea por ID: `R-01 · archivo:línea · prueba · ok` o `falla`.
+- **Descartados:** lo que parecía una falla y no lo es, en una línea cada uno.
 - **Sin comprobar:** lo que no pudiste verificar y por qué.
 
 ## Límites
