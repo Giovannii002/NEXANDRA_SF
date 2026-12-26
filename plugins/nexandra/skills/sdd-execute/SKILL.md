@@ -30,7 +30,7 @@ Hacer las tareas pendientes **en orden y de una en una**.
 - **Completa:** el agente `agent-execute-builder`, **uno solo para toda la spec**. Lanzarlo con la ruta de la spec y la primera tarea; las siguientes se le envían como mensajes al mismo agente, para que no vuelva a leer todo. Si ya no existe, lanzar otro. Si la herramienta no tiene ese agente pero permite subagentes, lanzar uno genérico y pedirle que lea y siga `<raíz>/roles/agent-execute-builder.md`, con la ruta absoluta.
 - **Menor**, o si no se pueden lanzar agentes: construye esta skill, siguiendo ese mismo archivo. El informe no hace falta.
 
-**Modelo:** el que indique `models` en `nexandra.json` para la herramienta actual. Si no indica uno, en Claude usar `opus` cuando `sensitive` sea `true` o cuando `round` sea igual a `maxRounds`; en los demás casos, el del agente.
+**Modelo:** el que indique `models` en `nexandra.json` para la herramienta actual. Si no indica uno, en Claude usar `opus` cuando `round` sea igual a `maxRounds`; en los demás casos, el del agente.
 
 **Después de cada tarea:**
 

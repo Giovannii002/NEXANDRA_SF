@@ -60,7 +60,7 @@ Es **ajuste menor** solo si cumple todo; si falla algo, o hay duda, es **complet
 
 El agente propone el tamaño con su motivo y la persona lo confirma al aprobar. Si al ejecutar deja de cumplir algo, vuelve a Planear y se agregan las secciones que falten.
 
-Aparte del tamaño, un cambio es **sensible** si toca permisos, autenticación, datos personales o dinero. Nunca se fusiona solo y lo construye un modelo de nivel alto.
+Aparte del tamaño, un cambio es **sensible** si toca permisos, autenticación, datos personales o dinero. Nunca se fusiona solo.
 
 Lo que no cambia el comportamiento esperado no lleva spec (§11).
 
@@ -429,7 +429,7 @@ Si el proyecto ya está preparado, solo agrega lo que falte, sin sobrescribir.
 | `agent-review-validator` | Estándar | `sonnet` |
 | `agent-review-auditor` | Alto | `opus` |
 
-- El constructor sube a nivel alto en los cambios sensibles y en la última ronda de corrección.
+- El constructor sube a nivel alto solo en la última ronda de corrección.
 - Se usan alias, no versiones exactas.
 - Las skills usan el modelo de la sesión. Para `sdd-plan` conviene uno de nivel alto.
 - En Codex, los subagentes usan el modelo de la sesión, salvo que se indique otro.
